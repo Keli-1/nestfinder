@@ -1,5 +1,7 @@
 # NestFinder — Real-estate listings
 
+![Screenshot](docs/screenshot.webp)
+
 Homes for rent and sale with search filters, saved homes and viewing requests that go straight to the listing agent.
 
 **Live demo:** https://keli-nestfinder.onrender.com *(free hosting: the first visit after a quiet spell can take up to a minute to wake up, and demo data resets then)*

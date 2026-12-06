@@ -3,13 +3,13 @@ let favIds = new Set();
 async function loadFavs() { favIds = new Set(UI.user ? await api('/favorites/ids').catch(() => []) : []); }
 
 const priceLabel = (l) => html`${money(l.price)}${l.purpose === 'rent' ? html`<span class="muted small"> / month</span>` : ''}`;
-const card = (l) => html`<article class="tile">
-  <span class="tag badge ${l.purpose === 'rent' ? 'info' : 'warn'}" style="background:#fff">For ${l.purpose}</span>
+const card = (l) => html`<article class="tile hcard">
+  <span class="tag">For ${l.purpose}</span>
   <button class="save ${favIds.has(l.id) ? 'on' : ''}" data-act="fav" data-id="${l.id}" aria-label="Save listing">${favIds.has(l.id) ? '♥' : '♡'}</button>
   <a href="#/listing/${l.id}" style="color:inherit"><div class="media"><img loading="lazy" src="${l.images[0] || '/img/hero.jpg'}" alt="${l.title}"></div>
-  <div class="body"><span class="price">${priceLabel(l)}</span><strong>${l.title}</strong><span class="muted small">📍 ${l.city}${l.address ? ', ' + l.address : ''}</span>
-  <div class="facts"><span>🛏 ${l.beds} beds</span><span>🛁 ${l.baths} baths</span><span>${l.area} m²</span></div>
-  ${l.status !== 'available' ? html`<span class="badge err">${l.status}</span>` : ''}</div></a></article>`;
+  <div class="hcard__body"><div class="hcard__top"><strong>${l.title}</strong><span class="price">${priceLabel(l)}</span></div>
+  <div class="hcard__sub"><span>${l.city}${l.address ? ', ' + l.address : ''}</span><span>${l.type}</span></div>
+  <div class="facts"><span>🛏 ${l.beds} bd</span><span>🛁 ${l.baths} ba</span><span>${l.area} m²</span>${l.status !== 'available' ? html`<span class="badge err">${l.status}</span>` : ''}</div></div></a></article>`;
 const favActions = (el, after) => actions(el, {
   fav: async (b) => {
     if (!UI.user) { toast('Log in to save homes', 'err'); location.hash = '#/login'; return; }
@@ -22,15 +22,23 @@ const favActions = (el, after) => actions(el, {
 async function home(_, __, el) {
   await loadFavs();
   const [meta, latest, rent] = await Promise.all([api('/meta'), api('/listings?purpose=sale&limit=3'), api('/listings?purpose=rent&limit=3')]);
-  el.innerHTML = String(html`<section class="hero"><img src="/img/hero.jpg?w=1600" alt="Modern house with a pool">
-    <div class="copy"><h1>Find a place that feels like home.</h1><p style="margin:0;max-width:46ch">Verified homes for rent and sale across Ghana, listed by local agents.</p>
-    <form class="finder" id="finder"><select name="purpose" aria-label="Rent or buy"><option value="rent">Rent</option><option value="sale">Buy</option></select>
-      <select name="city" aria-label="City"><option value="">Any location</option>${meta.cities.map((c) => html`<option>${c.city}</option>`)}</select>
-      <select name="type" aria-label="Property type"><option value="">Any type</option>${meta.types.map((t) => html`<option>${t}</option>`)}</select>
-      <button class="btn primary">Search</button></form></div></section>
-  <div class="section-title"><h2>New for sale</h2><a href="#/search?purpose=sale">See all →</a></div><div class="grid" style="--min:300px">${latest.items.map(card)}</div>
-  <div class="section-title"><h2>Ready to rent</h2><a href="#/search?purpose=rent">See all →</a></div><div class="grid" style="--min:300px">${rent.items.map(card)}</div>
-  <section class="card mt row between" style="background:var(--primary);color:#fff;border:0"><div><h2 style="margin:0">Are you an agent?</h2><p style="margin:0;opacity:.85">List properties and manage enquiries in one place.</p></div><a class="btn" href="#/register">Join as an agent</a></section>`);
+  el.innerHTML = String(html`<section class="hero bleed"><img src="/img/hero.jpg?w=1800" alt="Modern home exterior">
+    <div class="hero__copy"><h1>Browse Homes, Apartments<br>&amp; Rentals with Ease</h1>
+    <a class="btn pill-outline" href="#/search">Explore listings</a></div></section>
+  <div class="hero-tools">
+    <form class="finder" id="finder">
+      <label><span>▤</span><select name="purpose" aria-label="Rent or buy"><option value="rent">Rent</option><option value="sale">Buy</option></select></label>
+      <label><span>⌖</span><select name="city" aria-label="City"><option value="">Any location</option>${meta.cities.map((c) => html`<option>${c.city}</option>`)}</select></label>
+      <label><span>⌂</span><select name="type" aria-label="Property type"><option value="">Any type</option>${meta.types.map((t) => html`<option>${t}</option>`)}</select></label>
+      <label><span>◷</span><select name="beds" aria-label="Bedrooms"><option value="">Any beds</option>${[1, 2, 3, 4].map((n) => html`<option value="${n}">${n}+ beds</option>`)}</select></label>
+      <button class="btn dark">Search homes</button></form>
+    <div class="feats">${[['✓', 'Verified Listings', 'Checked by local agents'], ['⌂', 'Homes &amp; Rentals', 'Apartments to villas'], ['☎', 'Direct Enquiries', 'Message agents fast'], ['♥', 'Saved Homes', 'Keep a shortlist']].map(([i, b, s]) => html`<div><i>${UI.raw(i)}</i><p><b>${UI.raw(b)}</b><small>${s}</small></p></div>`)}</div>
+  </div>
+  <h2 class="ctitle">New Homes for Sale</h2><div class="hgrid">${latest.items.map(card)}</div>
+  <p class="center"><a class="btn ghost" href="#/search?purpose=sale">See all homes for sale →</a></p>
+  <h2 class="ctitle">Ready-to-Rent Spaces</h2><div class="hgrid">${rent.items.map(card)}</div>
+  <p class="center"><a class="btn ghost" href="#/search?purpose=rent">See all rentals →</a></p>
+  <section class="agentband"><div><h2>Are you an agent or landlord?</h2><p>List properties and manage enquiries in one place.</p></div><a class="btn" href="#/register">Join as an agent</a></section>`);
   el.querySelector('#finder').onsubmit = (e) => { e.preventDefault(); location.hash = '#/search?' + new URLSearchParams(Object.entries(formData(e.target)).filter(([, v]) => v)); };
   favActions(el);
 }
